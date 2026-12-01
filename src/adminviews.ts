@@ -19,6 +19,8 @@ export type AdminViewName = keyof typeof ADMIN_VIEWS;
 const DETAIL = {
   teacher: "/api/cms/teacher/",
   role: "/api/cms/privilege/role/",
+  branch: "/api/cms/branch/",
+  admin: "/api/cms/admin/",
 } as const;
 
 const ID = /^\d{1,12}$/;

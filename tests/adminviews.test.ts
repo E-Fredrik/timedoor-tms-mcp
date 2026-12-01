@@ -45,3 +45,12 @@ describe("readAdminDetail", () => {
     await expect(readAdminDetail(s, "teacher", 9)).rejects.toBeInstanceOf(ApiError);
   });
 });
+
+describe("detail views for branch and admin", () => {
+  it("builds the branch and admin detail paths", async () => {
+    const { s, calls } = fake(200);
+    await readAdminDetail(s, "branch", 367);
+    await readAdminDetail(s, "admin", 4);
+    expect(calls.map((c) => c.path)).toEqual(["/api/cms/branch/367", "/api/cms/admin/4"]);
+  });
+});
