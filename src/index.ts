@@ -406,9 +406,16 @@ server.registerTool(
       criteria: z.array(z.object({ id: z.number(), score: z.number(), note: z.string() })).describe("One entry per course criterion: id from tms_prepare_report, score 0 to 100, note text"),
       confirm: z.boolean().optional().describe("Must be true to actually create the report"),
       allow_language_mismatch: z.boolean().optional(),
+      allow_duplicate: z.boolean().optional().describe("Only when the teacher explicitly wants a second report for the same lesson range. Existing reports are not changed."),
     },
   },
-  async (a) => guarded((s) => createReport(s, parseReportInput(a), a.confirm === true, { allowLanguageMismatch: a.allow_language_mismatch === true })),
+  async (a) =>
+    guarded((s) =>
+      createReport(s, parseReportInput(a), a.confirm === true, {
+        allowLanguageMismatch: a.allow_language_mismatch === true,
+        allowDuplicate: a.allow_duplicate === true,
+      }),
+    ),
 );
 
 server.registerTool(
