@@ -31,8 +31,11 @@ describe("MCP server over stdio", () => {
       "tms_auto_approve_projects",
       "tms_auto_send_journals",
       "tms_automation_settings",
+      "tms_batch_edit_criteria",
       "tms_batch_journal_drafts",
+      "tms_bulk_approve_reports",
       "tms_change_teacher_name",
+      "tms_change_teacher_profile",
       "tms_check_attendance_gaps",
       "tms_check_report_gaps",
       "tms_create_report",
@@ -67,6 +70,7 @@ describe("MCP server over stdio", () => {
       "tms_start_class",
       "tms_submit_journal",
       "tms_sync_lesson_progress",
+      "tms_teacher_view",
       "tms_update_lesson_scores",
     ]);
   });

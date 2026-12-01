@@ -16,7 +16,7 @@ export function parseNewName(v: unknown): string {
   return name;
 }
 
-async function readProfile(s: TmsSession): Promise<Json> {
+export async function readProfile(s: TmsSession): Promise<Json> {
   const r = await s.api("/api/tms/profile");
   const data = (r.body as { data?: unknown })?.data;
   if (r.status >= 400 || !data || typeof data !== "object") throw new ApiError(`Profile read failed with status ${r.status}`, r.status);

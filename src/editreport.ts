@@ -42,7 +42,7 @@ interface ReportDetail {
   summary?: { lesson_from?: number; lesson_until?: number };
 }
 
-function baseOf(ref: ReportRef): string {
+export function baseOf(ref: ReportRef): string {
   return `/api/tms/student/${ref.studentId}/learning-session/${ref.sessionId}/book/${ref.bookId}/report`;
 }
 
@@ -74,7 +74,7 @@ export function parseReportEdit(a: { teacher_id?: unknown; criterias?: unknown }
   return out;
 }
 
-async function readDetail(s: TmsSession, ref: ReportRef, reportId: number): Promise<ReportDetail> {
+export async function readDetail(s: TmsSession, ref: ReportRef, reportId: number): Promise<ReportDetail> {
   const r = await s.api(`${baseOf(ref)}/${reportId}`);
   const data = (r.body as { data?: unknown })?.data;
   if (r.status >= 400 || !data || typeof data !== "object") throw new ApiError(`Report read failed with status ${r.status}`, r.status);

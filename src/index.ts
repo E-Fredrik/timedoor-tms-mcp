@@ -8,6 +8,7 @@ import { getJournal, parseDraftInput, parseMeetingRef, saveJournalDraft } from "
 import { examLikeLessons, fetchAllMeetings, findReportRange } from "./reports.js";
 import { editReport, parseReportEdit } from "./editreport.js";
 import { changeTeacherName } from "./teacherprofile.js";
+import { batchEditCriteria, bulkApproveReports, changeTeacherProfile, readTeacherView } from "./teacherextras.js";
 import { auditOneBook, describeBlock, listAllBooks, listBooksForStudent, pool, type BookRef } from "./audit.js";
 import { fetchAttendance, findAttendanceGaps, parseAttendanceRange } from "./attendance.js";
 import { parseScoreChanges, updateLessonScores } from "./grades.js";
@@ -951,6 +952,92 @@ server.registerTool(
     },
   },
   async (a) => guarded((s) => changeTeacherName(s, a.name, a.confirm === true)),
+);
+
+server.registerTool(
+  "tms_change_teacher_profile",
+  {
+    description:
+      "Change the logged-in teacher's own email, phone (phone_code like +62 and phone_number digits only) and/or address on the portal. Account change: without confirm=true it only shows before and after. Run with confirm=true only after the teacher has approved the exact values.",
+    inputSchema: {
+      email: z.string().optional(),
+      phone_code: z.string().optional().describe("Country code, for example +62"),
+      phone_number: z.string().optional().describe("Digits only, no country code"),
+      address: z
+        .object({ label: z.string().optional(), address: z.string().optional(), city: z.string().optional(), province: z.string().optional(), country: z.string().optional() })
+        .optional(),
+      confirm: z.boolean().optional(),
+    },
+  },
+  async (a) => guarded((s) => changeTeacherProfile(s, a, a.confirm === true)),
+);
+
+server.registerTool(
+  "tms_bulk_approve_reports",
+  {
+    description:
+      "Approve several waiting reports of ONE student book at once (report ids from tms_list_student_reports). Without confirm=true it only lists what would be approved and skips reports already approved or not on the book. The approve is a status change the portal may show to parents: get the teacher's clear yes first.",
+    inputSchema: {
+      ...bookArgs,
+      report_ids: z.array(z.number().int().positive()).min(1).max(20),
+      confirm: z.boolean().optional(),
+    },
+  },
+  async (a) =>
+    guarded((s) => {
+      const ref = accessRef(a);
+      return bulkApproveReports(s, { studentId: ref.studentId, sessionId: ref.sessionId, bookId: ref.bookId }, a.report_ids, a.confirm === true);
+    }),
+);
+
+server.registerTool(
+  "tms_batch_edit_criteria",
+  {
+    description:
+      "Change one criterion's score and/or note on several reports of ONE student book (criteria matched by course criteria_id, e.g. 11, 12, 13). Without confirm=true it shows the before and after for each report. Each report is saved with the portal's own report save body.",
+    inputSchema: {
+      ...bookArgs,
+      report_ids: z.array(z.number().int().positive()).min(1).max(20),
+      criteria_id: z.number().int().positive(),
+      score: z.number().min(0).max(100).optional(),
+      note: z.string().optional(),
+      confirm: z.boolean().optional(),
+    },
+  },
+  async (a) =>
+    guarded((s) => {
+      const ref = accessRef(a);
+      return batchEditCriteria(
+        s,
+        { studentId: ref.studentId, sessionId: ref.sessionId, bookId: ref.bookId },
+        a.report_ids,
+        a.criteria_id,
+        { score: a.score, note: a.note },
+        a.confirm === true,
+      );
+    }),
+);
+
+server.registerTool(
+  "tms_teacher_view",
+  {
+    description:
+      "Read-only teacher views: schedule (start_date, end_date), time_off (date), dashboard_stats, attendance_summary, attendance_insight, homeroom (search), replacement (search). GET only; changes nothing.",
+    inputSchema: {
+      view: z.enum(["schedule", "time_off", "dashboard_stats", "attendance_summary", "attendance_insight", "homeroom", "replacement"]),
+      start_date: z.string().optional(),
+      end_date: z.string().optional(),
+      date: z.string().optional(),
+      search: z.string().optional(),
+      limit: z.number().int().min(1).max(100).optional(),
+      page: z.number().int().min(1).optional(),
+    },
+  },
+  async (a) =>
+    guarded((s) => {
+      const { view, ...query } = a;
+      return readTeacherView(s, view, query);
+    }),
 );
 
 server.registerTool(
