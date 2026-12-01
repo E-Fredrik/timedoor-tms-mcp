@@ -200,3 +200,11 @@ Nothing personal ships with this repository. Each teacher uses their own `.env` 
 - `TMS_SHEET_HIGHLIGHT_COLOR` is the colour finished lessons get, as hex (example: `#00ffff`). There is no default, so pick your own.
 
 See `.env.example` for the full list.
+
+## Sharing with teachers and admins
+
+- **Each person uses their own login.** Run `npm run setup` on your own computer. Your `.env` and saved session stay on your machine (`~/.config/timedoor-tms-mcp/`). Never share a `.env` file.
+- **The portal decides what each login may do.** Teacher tools act as the teacher who signed in. Admin views (`tms_admin_view`) only work for an admin login; a teacher login gets "not allowed".
+- **Writes are preview first.** Every change tool shows what would change and only saves with `confirm=true`.
+- **Account and permission changes are not in this server.** Creating or changing teacher, admin or role accounts stays in the portal's admin screens.
+- Check which login is in use with `tms_auth_status`.

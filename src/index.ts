@@ -9,6 +9,7 @@ import { examLikeLessons, fetchAllMeetings, findReportRange } from "./reports.js
 import { editReport, parseReportEdit } from "./editreport.js";
 import { changeTeacherName } from "./teacherprofile.js";
 import { batchEditCriteria, bulkApproveReports, changeTeacherProfile, readTeacherView } from "./teacherextras.js";
+import { readAdminDetail, readAdminView } from "./adminviews.js";
 import { auditOneBook, describeBlock, listAllBooks, listBooksForStudent, pool, type BookRef } from "./audit.js";
 import { fetchAttendance, findAttendanceGaps, parseAttendanceRange } from "./attendance.js";
 import { parseScoreChanges, updateLessonScores } from "./grades.js";
@@ -1037,6 +1038,27 @@ server.registerTool(
     guarded((s) => {
       const { view, ...query } = a;
       return readTeacherView(s, view, query);
+    }),
+);
+
+server.registerTool(
+  "tms_admin_view",
+  {
+    description:
+      "READ-ONLY admin views of the portal: admins, admin_statistics, teachers, branches, roles, permissions. Optional id for teacher or role detail (use view=teacher_detail or role_detail). The portal decides who may read each view; a teacher login gets a clear 'not allowed'. Changes nothing.",
+    inputSchema: {
+      view: z.enum(["admins", "admin_statistics", "teachers", "branches", "roles", "permissions", "teacher_detail", "role_detail"]),
+      id: z.number().int().positive().optional().describe("Needed for teacher_detail and role_detail"),
+      search: z.string().optional(),
+      limit: z.number().int().min(1).max(100).optional(),
+      page: z.number().int().min(1).optional(),
+    },
+  },
+  async (a) =>
+    guarded((s) => {
+      if (a.view === "teacher_detail") return readAdminDetail(s, "teacher", a.id);
+      if (a.view === "role_detail") return readAdminDetail(s, "role", a.id);
+      return readAdminView(s, a.view, { search: a.search, limit: a.limit, page: a.page });
     }),
 );
 
