@@ -7,6 +7,7 @@ import { API, LIST_LIMIT } from "./config.js";
 import { getJournal, parseDraftInput, parseMeetingRef, saveJournalDraft } from "./journal.js";
 import { examLikeLessons, fetchAllMeetings, findReportRange } from "./reports.js";
 import { editReport, parseReportEdit } from "./editreport.js";
+import { changeTeacherName } from "./teacherprofile.js";
 import { auditOneBook, describeBlock, listAllBooks, listBooksForStudent, pool, type BookRef } from "./audit.js";
 import { fetchAttendance, findAttendanceGaps, parseAttendanceRange } from "./attendance.js";
 import { parseScoreChanges, updateLessonScores } from "./grades.js";
@@ -937,6 +938,19 @@ server.registerTool(
       await logAction({ action: `report_${a.action}`, via: "manual", ok: verified, studentId: a.student_id, bookId: a.book_id, report_id: a.report_id, name: report.name });
       return { changed: true, action: a.action, verified, report: after ?? report };
     }),
+);
+
+server.registerTool(
+  "tms_change_teacher_name",
+  {
+    description:
+      "Change the logged-in teacher's own name on the portal (the name shown on reports and classes). It is an account change for everyone who sees your name. Without confirm=true it only shows the current and new name. Run it with confirm=true only after the teacher has said the exact new name.",
+    inputSchema: {
+      name: z.string().describe("The new full name, exactly as it should appear"),
+      confirm: z.boolean().optional().describe("Must be true to change the portal"),
+    },
+  },
+  async (a) => guarded((s) => changeTeacherName(s, a.name, a.confirm === true)),
 );
 
 server.registerTool(

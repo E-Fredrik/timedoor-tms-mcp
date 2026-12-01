@@ -32,6 +32,7 @@ describe("MCP server over stdio", () => {
       "tms_auto_send_journals",
       "tms_automation_settings",
       "tms_batch_journal_drafts",
+      "tms_change_teacher_name",
       "tms_check_attendance_gaps",
       "tms_check_report_gaps",
       "tms_create_report",
