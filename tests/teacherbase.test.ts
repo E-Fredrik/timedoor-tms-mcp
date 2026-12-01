@@ -57,3 +57,29 @@ describe("markNotificationsRead", () => {
     ]);
   });
 });
+
+describe("teacher read views with two ids and new query names", () => {
+  it("builds the event attendance path from two ids", async () => {
+    const { s, calls } = fake();
+    await readTeacherBase(s, "event_attendance", undefined, {}, undefined).catch(() => undefined);
+    await readTeacherBase(s, "event_attendance", 10, {}, 20);
+    expect(calls.at(-1)?.path).toBe("/api/tms/event/10/attendance/20");
+  });
+  it("accepts date range query names for time off", async () => {
+    const { s, calls } = fake();
+    await readTeacherBase(s, "schedule_time_off", undefined, { start_date: "2026-12-01", end_date: "2026-12-07" });
+    expect(calls.at(-1)).toMatchObject({ path: "/api/tms/schedule/time-off", query: { start_date: "2026-12-01", end_date: "2026-12-07" } });
+  });
+  it("still refuses a query name the view does not take", async () => {
+    const { s } = fake();
+    await expect(readTeacherBase(s, "dashboard_quests", undefined, { page: 1 })).rejects.toBeInstanceOf(ValidationError);
+  });
+});
+
+describe("required query names", () => {
+  it("refuses time off list without a date", async () => {
+    const { s } = fake();
+    await expect(readTeacherBase(s, "time_off_list", undefined, {})).rejects.toBeInstanceOf(ValidationError);
+    await readTeacherBase(s, "time_off_list", undefined, { date: "2026-12-01" });
+  });
+});

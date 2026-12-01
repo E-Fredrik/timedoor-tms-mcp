@@ -1046,22 +1046,29 @@ server.registerTool(
   "tms_teacher_read",
   {
     description:
-      "READ-ONLY teacher-visible portal data: notifications, notification badges, teacher settings (dashboard, report, schedule urgency, attendance terms), maintenance status, your user profile, country/state/city lists, one student's internal notes (student_notes needs id), export progress (needs id). Changes nothing. Some views may be refused for a teacher login; the portal decides.",
+      "READ-ONLY teacher-visible portal data: events, quiz exams, project approvals, learning paths, programs, courses, classes, time off, dashboard quests and statistics, learning state, notifications, notification badges, teacher settings (dashboard, report, schedule urgency, attendance terms), maintenance status, your user profile, country/state/city lists, one student's internal notes (student_notes needs id), export progress (needs id). Changes nothing. Some views may be refused for a teacher login; the portal decides.",
     inputSchema: {
       view: z.enum(TEACHER_BASE_VIEWS as [string, ...string[]]),
-      id: z.number().int().positive().optional().describe("Needed for student_notes and notification_export_progress"),
+      id: z.number().int().positive().optional().describe("Main id, for views that need one (student_notes, event_detail, class_detail, course_books, learning_state, ...)"),
+      id2: z.number().int().positive().optional().describe("Second id, for event_attendance (the attendance id)"),
       page: z.number().int().min(1).optional(),
       limit: z.number().int().min(1).max(100).optional(),
       is_read: z.boolean().optional(),
       search: z.string().optional(),
+      status: z.string().optional(),
+      class_id: z.number().int().positive().optional(),
+      program_id: z.number().int().positive().optional(),
       country_id: z.number().int().positive().optional(),
       state_id: z.number().int().positive().optional(),
+      date: z.string().optional().describe("YYYY-MM-DD"),
+      start_date: z.string().optional().describe("YYYY-MM-DD"),
+      end_date: z.string().optional().describe("YYYY-MM-DD"),
     },
   },
   async (a) =>
     guarded((s) => {
-      const { view, id, ...query } = a;
-      return readTeacherBase(s, view, id, { ...query, is_read: query.is_read === undefined ? undefined : String(query.is_read) } as Record<string, string | number | undefined>);
+      const { view, id, id2, ...query } = a;
+      return readTeacherBase(s, view, id, { ...query, is_read: query.is_read === undefined ? undefined : String(query.is_read) } as Record<string, string | number | undefined>, id2);
     }),
 );
 
