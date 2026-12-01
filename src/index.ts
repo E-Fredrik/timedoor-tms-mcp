@@ -6,6 +6,7 @@ import { z } from "zod";
 import { API, LIST_LIMIT } from "./config.js";
 import { getJournal, parseDraftInput, parseMeetingRef, saveJournalDraft } from "./journal.js";
 import { examLikeLessons, fetchAllMeetings, findReportRange } from "./reports.js";
+import { editReport, parseReportEdit } from "./editreport.js";
 import { auditOneBook, describeBlock, listAllBooks, listBooksForStudent, pool, type BookRef } from "./audit.js";
 import { fetchAttendance, findAttendanceGaps, parseAttendanceRange } from "./attendance.js";
 import { parseScoreChanges, updateLessonScores } from "./grades.js";
@@ -928,6 +929,30 @@ server.registerTool(
       const verified = a.action === "approve" ? after?.status === "approved" : !after;
       await logAction({ action: `report_${a.action}`, via: "manual", ok: verified, studentId: a.student_id, bookId: a.book_id, report_id: a.report_id, name: report.name });
       return { changed: true, action: a.action, verified, report: after ?? report };
+    }),
+);
+
+server.registerTool(
+  "tms_edit_report",
+  {
+    description:
+      "Edit ONE existing student report: change criteria scores and notes (criterias: id, score, note; ids from the report read) and/or send a teacher_id. report_id comes from tms_list_student_reports. The save sends the same body the portal's edit page sends, with the rest of the report kept as it is. Known limit: in a live test (Dec 2026) the portal accepted the save but did not set the teacher from teacher_id, so always check the read-back. Without confirm=true it only shows the current and proposed values.",
+    inputSchema: {
+      ...bookArgs,
+      report_id: z.number().int().positive(),
+      teacher_id: z.number().int().positive().optional().describe("Teacher id to put on the report"),
+      criterias: z
+        .array(z.object({ id: z.number().int().positive(), score: z.number().min(0).max(100).optional(), note: z.string().optional() }))
+        .optional()
+        .describe("Criteria rows to change: id, and score and/or note"),
+      confirm: z.boolean().optional().describe("Must be true to actually change the portal"),
+    },
+  },
+  async (a) =>
+    guarded(async (s) => {
+      const ref = accessRef(a);
+      const change = parseReportEdit(a);
+      return editReport(s, { studentId: ref.studentId, sessionId: ref.sessionId, bookId: ref.bookId }, a.report_id, change, a.confirm === true);
     }),
 );
 

@@ -35,6 +35,7 @@ describe("MCP server over stdio", () => {
       "tms_check_attendance_gaps",
       "tms_check_report_gaps",
       "tms_create_report",
+      "tms_edit_report",
       "tms_find_report_range",
       "tms_find_student",
       "tms_finish_class",
