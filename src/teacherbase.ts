@@ -24,6 +24,10 @@ const VIEWS: Record<string, { path: (id?: number) => string; needsId?: boolean; 
   states: { path: () => "/api/location/state", query: ["country_id"] },
   cities: { path: () => "/api/location/city", query: ["state_id"] },
   student_notes: { path: (id) => `/api/cms/student/${id}/note`, needsId: true },
+  // Dev tools, read-only. Writes (quest save, attendance and student edits, package settings) are not built.
+  dev_quests: { path: () => "/api/tms/dashboard/dev-tool/quests" },
+  dev_attendance_status: { path: () => "/api/cms/dev-tool/attendance/status" },
+  dev_student_status: { path: () => "/api/cms/dev-tool/student/status" },
 };
 
 export const TEACHER_BASE_VIEWS = Object.keys(VIEWS) as Array<keyof typeof VIEWS>;
