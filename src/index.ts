@@ -10,6 +10,7 @@ import { editReport, parseReportEdit } from "./editreport.js";
 import { changeTeacherName } from "./teacherprofile.js";
 import { batchEditCriteria, bulkApproveReports, changeTeacherProfile, readTeacherView } from "./teacherextras.js";
 import { readAdminDetail, readAdminView } from "./adminviews.js";
+import { markNotificationsRead, readTeacherBase, TEACHER_BASE_VIEWS } from "./teacherbase.js";
 import { auditOneBook, describeBlock, listAllBooks, listBooksForStudent, pool, type BookRef } from "./audit.js";
 import { fetchAttendance, findAttendanceGaps, parseAttendanceRange } from "./attendance.js";
 import { parseScoreChanges, updateLessonScores } from "./grades.js";
@@ -1038,6 +1039,47 @@ server.registerTool(
     guarded((s) => {
       const { view, ...query } = a;
       return readTeacherView(s, view, query);
+    }),
+);
+
+server.registerTool(
+  "tms_teacher_read",
+  {
+    description:
+      "READ-ONLY teacher-visible portal data: notifications, notification badges, teacher settings (dashboard, report, schedule urgency, attendance terms), maintenance status, your user profile, country/state/city lists, one student's internal notes (student_notes needs id), export progress (needs id). Changes nothing. Some views may be refused for a teacher login; the portal decides.",
+    inputSchema: {
+      view: z.enum(TEACHER_BASE_VIEWS as [string, ...string[]]),
+      id: z.number().int().positive().optional().describe("Needed for student_notes and notification_export_progress"),
+      page: z.number().int().min(1).optional(),
+      limit: z.number().int().min(1).max(100).optional(),
+      is_read: z.boolean().optional(),
+      search: z.string().optional(),
+      country_id: z.number().int().positive().optional(),
+      state_id: z.number().int().positive().optional(),
+    },
+  },
+  async (a) =>
+    guarded((s) => {
+      const { view, id, ...query } = a;
+      return readTeacherBase(s, view, id, { ...query, is_read: query.is_read === undefined ? undefined : String(query.is_read) } as Record<string, string | number | undefined>);
+    }),
+);
+
+server.registerTool(
+  "tms_mark_notifications_read",
+  {
+    description:
+      "Mark notifications as read: give notification ids, or all=true for every unread one. Preview first; confirm=true sends it.",
+    inputSchema: {
+      ids: z.array(z.number().int().positive()).max(100).optional(),
+      all: z.boolean().optional(),
+      confirm: z.boolean().optional(),
+    },
+  },
+  async (a) =>
+    guarded((s) => {
+      if (a.all !== true && (!a.ids || a.ids.length === 0)) throw new ValidationError("Give ids, or all=true");
+      return markNotificationsRead(s, a.all === true ? "all" : (a.ids as number[]), a.confirm === true);
     }),
 );
 

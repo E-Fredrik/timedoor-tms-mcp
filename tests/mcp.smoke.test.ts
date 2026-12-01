@@ -61,6 +61,7 @@ describe("MCP server over stdio", () => {
       "tms_list_student_reports",
       "tms_list_students",
       "tms_mark_attendance",
+      "tms_mark_notifications_read",
       "tms_portal_get",
       "tms_prepare_report",
       "tms_save_journal_draft",
@@ -71,6 +72,7 @@ describe("MCP server over stdio", () => {
       "tms_start_class",
       "tms_submit_journal",
       "tms_sync_lesson_progress",
+      "tms_teacher_read",
       "tms_teacher_view",
       "tms_update_lesson_scores",
     ]);
