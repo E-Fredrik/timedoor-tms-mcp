@@ -54,3 +54,30 @@ export async function readAdminDetail(s: TmsSession, kind: keyof typeof DETAIL, 
   if (r.status >= 400) throw new ApiError(`${kind} detail failed with status ${r.status}`, r.status);
   return { kind, id: Number(id), body: r.body };
 }
+
+/**
+ * Read-only check after a role or account change: is this id a teacher account, an admin account,
+ * or both, and which roles does the portal list. Each part reports its own result or error, so a
+ * 403 on one part does not hide the others. Changes nothing.
+ */
+export async function checkAccess(s: TmsSession, idRaw: unknown) {
+  const id = parseAdminId(idRaw);
+  const part = async <T>(label: string, fn: () => Promise<T>) => {
+    try {
+      return { ok: true as const, label, data: await fn() };
+    } catch (e) {
+      const err = e as ApiError;
+      return { ok: false as const, label, error: err.message, status: err.status ?? null };
+    }
+  };
+  const teacher = await part("teacher", () => readAdminDetail(s, "teacher", id));
+  const admin = await part("admin", () => readAdminDetail(s, "admin", id));
+  const roles = await part("roles", () => readAdminView(s, "roles", {}));
+  return {
+    id: Number(id),
+    teacher_account: teacher,
+    admin_account: admin,
+    roles_list: roles,
+    note: "Read only. Ask the portal's admin screens to make changes. Ask the person to sign in again after a role change.",
+  };
+}

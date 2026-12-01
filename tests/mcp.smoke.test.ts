@@ -27,6 +27,7 @@ describe("MCP server over stdio", () => {
   it("starts without credentials and lists all tools", async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
+      "tms_admin_access_check",
       "tms_admin_view",
       "tms_auth_status",
       "tms_auto_approve_projects",

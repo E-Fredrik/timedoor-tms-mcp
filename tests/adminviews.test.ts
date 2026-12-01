@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseAdminId, readAdminDetail, readAdminView } from "../src/adminviews.js";
+import { checkAccess, parseAdminId, readAdminDetail, readAdminView } from "../src/adminviews.js";
 import { ApiError, type TmsSession } from "../src/session.js";
 import { ValidationError } from "../src/validate.js";
 
@@ -52,5 +52,21 @@ describe("detail views for branch and admin", () => {
     await readAdminDetail(s, "branch", 367);
     await readAdminDetail(s, "admin", 4);
     expect(calls.map((c) => c.path)).toEqual(["/api/cms/branch/367", "/api/cms/admin/4"]);
+  });
+});
+
+describe("checkAccess", () => {
+  it("reports each part separately, so one refusal does not hide the rest", async () => {
+    const s = {
+      async api(path: string) {
+        if (path.startsWith("/api/cms/teacher/")) return { status: 200, body: { data: { id: 5, name: "T" } } };
+        if (path.startsWith("/api/cms/admin/")) return { status: 403, body: {} };
+        return { status: 200, body: { data: [{ id: 1, name: "Role" }] } };
+      },
+    } as unknown as TmsSession;
+    const r = await checkAccess(s, 5);
+    expect(r.teacher_account).toMatchObject({ ok: true });
+    expect(r.admin_account).toMatchObject({ ok: false, status: 403 });
+    expect(r.roles_list).toMatchObject({ ok: true });
   });
 });

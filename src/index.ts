@@ -9,7 +9,7 @@ import { examLikeLessons, fetchAllMeetings, findReportRange } from "./reports.js
 import { editReport, parseReportEdit } from "./editreport.js";
 import { changeTeacherName } from "./teacherprofile.js";
 import { batchEditCriteria, bulkApproveReports, changeTeacherProfile, readTeacherView } from "./teacherextras.js";
-import { readAdminDetail, readAdminView } from "./adminviews.js";
+import { checkAccess, readAdminDetail, readAdminView } from "./adminviews.js";
 import { markNotificationsRead, readTeacherBase, TEACHER_BASE_VIEWS } from "./teacherbase.js";
 import { auditOneBook, describeBlock, listAllBooks, listBooksForStudent, pool, type BookRef } from "./audit.js";
 import { fetchAttendance, findAttendanceGaps, parseAttendanceRange } from "./attendance.js";
@@ -1081,6 +1081,16 @@ server.registerTool(
       if (a.all !== true && (!a.ids || a.ids.length === 0)) throw new ValidationError("Give ids, or all=true");
       return markNotificationsRead(s, a.all === true ? "all" : (a.ids as number[]), a.confirm === true);
     }),
+);
+
+server.registerTool(
+  "tms_admin_access_check",
+  {
+    description:
+      "READ-ONLY check after a teacher or admin role change: shows whether an id is a teacher account, an admin account, or both, and lists the portal roles. Needs admin rights in the portal for each part; a teacher login sees 'not allowed'. Changes nothing.",
+    inputSchema: { id: z.number().int().positive().describe("Teacher or admin account id") },
+  },
+  async (a) => guarded((s) => checkAccess(s, a.id)),
 );
 
 server.registerTool(
